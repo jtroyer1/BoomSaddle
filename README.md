@@ -1,6 +1,6 @@
 # Boomsaddle
 
-![Swinging round a post at the drive-in as another rider goes out](docs/drivein.jpg)
+![Hooked to one rival with another alongside at the drive-in](docs/drivein.jpg)
 
 Rocket riders, steel cables, last one in wins. A homage to the rocket-riding, rope-slinging arena games of the mid-nineties,
 with its own name, riders, arenas and surf-rock tunes. Cel shaded in dirty ink, rust and smoke. Every model is built in code.
@@ -23,9 +23,11 @@ Open `index.html` in a browser. Nothing to install or build, and it works offlin
 | Space | One rival hooked: yank. Both cables hooked: tie the two together. Ball hooked: heave it where your nose points | Dive. On a wire: zip along it. Being dragged: mash to break free |
 | Shift | Boost | |
 | Mouse wheel, C | Camera distance, also in Settings | Same |
-| Esc, F, R | Pause, full screen, ride again once you are out | |
+| Esc, F, R | Pause, full screen, ride again once you are out or it is over | |
+| A, D once you are out | Watch the rider before, the next one | |
 
 Gamepad: LB/RB cables and hooks, triggers for speed, A yank or dive, X boost, right stick aims. Touch controls appear on a phone.
+The menus work by mouse, arrow keys, gamepad or touch. Wins and best laps are kept in the browser you play in.
 
 ## Rules
 
@@ -71,5 +73,5 @@ Gamepad: LB/RB cables and hooks, triggers for speed, A yank or dive, X boost, ri
 node tests/soak.js 3     # bots play whole matches with no graphics
 node tests/soak.js 8 ball  # just one arena or mode
 node tests/physics.js 3  # referees bot matches: lines through posts, bodies in walls, anything that jumps
-node tests/play.js       # real keys and mouse check every cable trick (needs Playwright); add main or ball for one half
+node tests/play.js       # real keys and mouse check every cable trick (needs Playwright); add main, ball or menus for one part
 ```
