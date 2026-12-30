@@ -3,6 +3,7 @@
 // paint chips, plus an "ink id" in alpha.
 // A second, full-screen pass draws ink wherever the id or the depth jumps, so every
 // crease, silhouette and overlap gets a line without drawing the scene twice.
+// A last pass smooths the stair-steps out of the finished drawing.
 (() => {
   const T = THREE;
   T.ColorManagement.enabled = false;
@@ -113,6 +114,11 @@
         base = mix(uG1, uG2, clamp(lv / 5., 0., 1.)) * vCol;
       #endif
       float glow = max(vFx.y, 0.);
+      #ifdef RIM
+        float close = 1. - smoothstep(8., 24., D); // small on screen: drop the fussy detail so the shape and the colours still read
+      #else
+        float close = 1.;
+      #endif
       #ifdef FLAME
         base = mix(vec3(1., .93, .7), base, smoothstep(.35, -1.5, vO.z + (mid.r - .5) * 1.2)) * 1.1;
       #endif
@@ -123,7 +129,7 @@
       #else
         #ifdef METAL
           float w = texture2D(uGrit, uv * .29 + vCol.r).r + texture2D(uGrit, uv * .5 + vCol.b).g * .22, chip = smoothstep(.565, .58, w), rim = smoothstep(.54, .555, w) - chip;
-          base = mix(base, mix(vec3(.34, .16, .08), vec3(.47, .45, .42), step(.62, w)) * (.75 + fine.a * .4), chip * (1. - glow)); base *= 1. - rim * .55;
+          float keep = mix(.3, 1., close); base = mix(base, mix(vec3(.34, .16, .08), vec3(.47, .45, .42), step(.62, w)) * (.75 + fine.a * .4), chip * keep * (1. - glow)); base *= 1. - rim * .55 * keep;
           #ifdef SOOT
             base *= mix(mix(.6, 1., smoothstep(-2.7, -1.7, vO.z + (mid.r - .5) * 1.6)), 1., glow); // from the tail forward
           #endif
@@ -142,7 +148,7 @@
       #ifdef GROUND
         float ink = (1. - lit) * smoothstep(.62, .7, mid.b) * .5; // the ground fills the screen, so it gets the cheap version
       #else
-        float ink = 0.; if (D < 190.) { ink = pen(uv, D, mix(.5, .1, lit) * (1. - smoothstep(.2, .62, tone)) + .02); if (lit < .5 && D < 45.) ink += pen(uv.yx + .37, D, .2) * .8; ink = max(ink, mid.g * .35 * (1. - smoothstep(20., 60., D))); }
+        float ink = 0.; if (D < 190.) { ink = pen(uv, D, mix(.5, .1, lit) * (1. - smoothstep(.2, .62, tone)) + .02); if (lit < .5 && D < 45.) ink += pen(uv.yx + .37, D, .2) * .8; ink = max(ink, mid.g * .35 * (1. - smoothstep(20., 60., D))) * mix(.45, 1., close); }
       #endif
       c = mix(c, uInkC, clamp(ink, 0., 1.) * INK * (1. - glow) * (1. - smoothstep(60., 190., D)));
       #ifdef METAL
@@ -155,7 +161,11 @@
       float f = smoothstep(uFogR.x, uFogR.y, D + (dirt - .5) * 60.);
       f = floor(f * 7. + fine.r * .8) / 7.;
       c = mix(c, uFog, clamp(f, 0., 1.) * uFogAmt * (1. - max(vFx.y, 0.) * .6));
-      gl_FragColor = vec4(c, vFx.x);
+      #ifdef RIM
+        gl_FragColor = vec4(c, vFx.x > .9 ? vFx.x : mix(.5, vFx.x, step(.35, close) * close)); // one id for the whole figure, so only its outline is inked
+      #else
+        gl_FragColor = vec4(c, vFx.x);
+      #endif
     }`;
 
   function toon(defines = {}, extra = {}) {
@@ -179,8 +189,8 @@
     uSunC: { value: new T.Color() }, uSun: { value: new T.Vector3(0, .3, 1) }, uTime: shared.uTime, uNight: { value: 0 }, uSunR: { value: .1 }, uGrit: shared.uGrit,
   };
   const sky = new T.Mesh(new T.SphereGeometry(900, 32, 20), new T.ShaderMaterial({
-    uniforms: skyU, side: T.BackSide, depthWrite: false, depthTest: false,
-    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); }',
+    uniforms: skyU, side: T.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = (projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.)).xyww; }',
     fragmentShader: `
       varying vec3 d; uniform vec3 uTop, uMid, uLow, uCloud, uSunC, uSun; uniform float uTime, uNight, uSunR; uniform sampler2D uGrit;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -206,7 +216,7 @@
         gl_FragColor = vec4(c, 0.);
       }`,
   }));
-  sky.renderOrder = -10; sky.frustumCulled = false;
+  sky.renderOrder = 10; sky.frustumCulled = false; // last and furthest away, so only the sky you can see gets painted
 
   // Smoke and dust: camera-facing puffs, torn at the edges, drawn at half size after the ink so that
   // no outline ever lands on them, and faded where they meet something solid.
@@ -226,6 +236,15 @@
         vec3 c = vCol * (lum > .3 ? 1.16 : lum > -.08 ? .95 : .68);
         gl_FragColor = vec4(mix(c, uFog, clamp(smoothstep(uFogR.x, uFogR.y, D), 0., 1.) * uFogAmt), a * .6);
       }`,
+  });
+
+  // Light lying on the ground, in three hard-edged rings. It adds to the colour underneath and leaves
+  // the ink id in alpha alone, so nothing gets an outline from it.
+  const pool = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    uniforms: { uGrit: shared.uGrit, uPool: { value: 1 } },
+    vertexShader: 'varying vec2 vP, vW; varying vec3 vCol; varying float vD; void main(){ vP = position.xz * 2.; vCol = instanceColor; vec4 w = instanceMatrix * vec4(position, 1.); vW = w.xz; vec4 m = modelViewMatrix * w; vD = length(m.xyz); gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'varying vec2 vP, vW; varying vec3 vCol; varying float vD; uniform sampler2D uGrit; uniform float uPool; void main(){ float g = texture2D(uGrit, vW * .09).r - .5, r = length(vP) + g * .42; if (r > 1.) discard; float a = r < .42 ? 1. : r < .72 ? .58 : .26; gl_FragColor = vec4(vCol * a * uPool * (.8 + texture2D(uGrit, vW * .5).a * .4) * (1. - smoothstep(90., 210., vD)), 0.); }',
   });
 
   const POST = `
@@ -249,23 +268,52 @@
       }
       vec2 q = (vUv - .5) * asp; float r = length(q);
       vec3 col = c.rgb;
-      if (uSpeed > .01) { vec2 dir = (vUv - .5) * uSpeed * .047 * smoothstep(.22, .8, r); if (r > .22) { for (int k = 1; k < 4; k++) col += texture2D(tCol, vUv - dir * float(k)).rgb; col *= .25; } }
+      if (uSpeed > .01 && r > .22) { vec2 dir = (vUv - .5) * uSpeed * .141 * smoothstep(.22, .8, r); float j = h(gl_FragCoord.xy); for (int k = 0; k < 7; k++) col += texture2D(tCol, vUv - dir * (float(k) + j) / 7.).rgb; col *= .125; } // scattered samples smear; evenly spaced ones leave ghosts
       col = mix(col * uExp, uInk, e * (1. - soft) * (.8 + .2 * step(.4, g.r)));
       col = mix(col, mix(uInk, c.rgb * .4, .55), inner * (1. - e) * (1. - soft) * .85); // seams are drawn lighter than outlines
       vec4 sm = texture2D(tSmoke, vUv); col = col * (1. - sm.a) + sm.rgb * uExp;
       float l = dot(col, vec3(.3, .55, .15)); col = mix(vec3(l), col, .88); col = mix(col, vec3(l) * vec3(1.03, .97, .9), uGrey);
       col = mix(col, col * col * (3. - 2. * col), .22);
-      float t = floor(uTime * 24.); col += (h(floor(vUv / px * .8) + t) - .5) * .05 * (1. - l * .5); // film grain
       col *= 1. - smoothstep(.42, 1.15, r + (g.r - .5) * .22) * .42;
       col = mix(col, uFlashC, uFlash * smoothstep(.2, .95, r + (g.r - .5) * .5));
-      gl_FragColor = vec4(col, 1.);
+      gl_FragColor = vec4(col, dot(col, vec3(.299, .587, .114))); // brightness rides along for the last pass
+    }`;
+
+  // Finds each stair-step in the finished drawing, works out how long the step is, and slides the
+  // pixel towards its neighbour by that much (after Timothy Lottes' FXAA). Film grain goes on top.
+  const FINISH = `
+    varying vec2 vUv; uniform sampler2D tPic; uniform vec2 tx, px; uniform float uTime;
+    float L(vec2 p){ return texture2D(tPic, p).a; }
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    vec3 smooth3(){
+      vec4 c = texture2D(tPic, vUv); float m = c.a, n = L(vUv + vec2(0., tx.y)), s = L(vUv - vec2(0., tx.y)), e = L(vUv + vec2(tx.x, 0.)), w = L(vUv - vec2(tx.x, 0.));
+      float hi = max(m, max(max(n, s), max(e, w))), lo = min(m, min(min(n, s), min(e, w))), range = hi - lo;
+      if (range < max(.045, hi * .11)) return c.rgb;
+      float ne = L(vUv + tx), sw = L(vUv - tx), nw = L(vUv + vec2(-tx.x, tx.y)), se = L(vUv + vec2(tx.x, -tx.y));
+      bool flat_ = abs(nw + sw - 2. * w) + 2. * abs(n + s - 2. * m) + abs(ne + se - 2. * e) >= abs(nw + ne - 2. * n) + 2. * abs(w + e - 2. * m) + abs(sw + se - 2. * s);
+      float a = flat_ ? n : e, b = flat_ ? s : w, ga = abs(a - m), gb = abs(b - m); bool up = ga >= gb;
+      vec2 side = (flat_ ? vec2(0., tx.y) : vec2(tx.x, 0.)) * (up ? 1. : -1.), along = flat_ ? vec2(tx.x, 0.) : vec2(0., tx.y);
+      float mid = .5 * (m + (up ? a : b)), stop = max(ga, gb) * .25, ep = 0., en = 0., dp = 0., dn = 0., st = 1.; vec2 q = vUv + side * .5; bool fp = false, fn = false;
+      for (int i = 0; i < 7; i++) {
+        if (!fp) { dp += st; ep = L(q + along * dp) - mid; fp = abs(ep) >= stop; }
+        if (!fn) { dn += st; en = L(q - along * dn) - mid; fn = abs(en) >= stop; }
+        if (fp && fn) break; st = i < 2 ? 1.5 : i < 4 ? 2. : 4.;
+      }
+      bool near = dp < dn; float move = ((near ? ep : en) < 0.) != (m - mid < 0.) ? .5 - min(dp, dn) / (dp + dn) : 0.;
+      float speck = clamp(abs((2. * (n + s + e + w) + ne + nw + se + sw) / 12. - m) / range, 0., 1.); speck = speck * speck * (3. - 2. * speck);
+      return texture2D(tPic, vUv + side * max(move, speck * speck * .6)).rgb;
+    }
+    void main(){
+      vec3 c = smooth3(); float l = dot(c, vec3(.3, .55, .15));
+      c += (h(floor(vUv / px * .8) + floor(uTime * 24.)) - .5) * .05 * (1. - l * .5); // film grain
+      gl_FragColor = vec4(c, 1.);
     }`;
 
   class View {
     constructor(canvas) {
       const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
       r.outputColorSpace = T.LinearSRGBColorSpace;
-      r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
+      r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
       shared.uGrit.value = grit(); this.scale = 1; this.maxDpr = 2;
       this.scene = new T.Scene(); this.scene.add(sky);
       this.cam = new T.PerspectiveCamera(70, 1, .35, 1400);
@@ -283,6 +331,8 @@
       this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.post); this.quad.frustumCulled = false;
       this.smoke = new T.Scene(); this.rtS = new T.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: false }); this.post.uniforms.tSmoke = { value: this.rtS.texture }; smoke.uniforms.tDepth.value = depth;
       this.pScene = new T.Scene(); this.pScene.add(this.quad); this.pCam = new T.Camera();
+      this.rtP = new T.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: false }); this.finish = new T.ShaderMaterial({ uniforms: { tPic: { value: this.rtP.texture }, tx: { value: new T.Vector2() }, px: this.post.uniforms.px, uTime: shared.uTime }, vertexShader: this.post.vertexShader, fragmentShader: FINISH, depthTest: false, depthWrite: false });
+      this.fScene = new T.Scene(); const last = new T.Mesh(this.quad.geometry, this.finish); last.frustumCulled = false; this.fScene.add(last);
       this.slow = 0; this.resize();
       addEventListener('resize', () => this.resize());
     }
@@ -290,7 +340,7 @@
       const w = Math.max(innerWidth, 2), hgt = Math.max(innerHeight, 2), dpr = Math.min(devicePixelRatio || 1, this.maxDpr) * this.scale;
       this.r.setPixelRatio(dpr); this.r.setSize(w, hgt, false);
       const W = Math.max(2, Math.floor(w * dpr)), H = Math.max(2, Math.floor(hgt * dpr));
-      this.rt.setSize(W, H); this.rtS.setSize(W >> 1, H >> 1); smoke.uniforms.uRes.value.set(W >> 1, H >> 1);
+      this.rt.setSize(W, H); this.rtP.setSize(W, H); this.finish.uniforms.tx.value.set(1 / W, 1 / H); this.rtS.setSize(W >> 1, H >> 1); smoke.uniforms.uRes.value.set(W >> 1, H >> 1);
       const line = BS.clamp(Math.min(W, H) / 640, .85, 2.2);
       this.post.uniforms.px.value.set(line / W, line / H);
       this.cam.aspect = w / hgt; this.cam.updateProjectionMatrix();
@@ -308,7 +358,7 @@
       c(shared.uLit, p.lit); c(shared.uShade, p.shade); c(shared.uFog, p.fog); c(shared.uInkC, p.ink); c(shared.uDust, p.dirt); shared.uDustAmt.value = p.dirtAmt ?? .5; this.exposure = p.exp ?? 1.2; shared.uFogR.value.set(...p.fogR); shared.uFogAmt.value = p.fogAmt ?? .8;
       c(shared.uG1, p.g1 || '#fff'); c(shared.uG2, p.g2 || '#fff');
       c(skyU.uTop, p.top); c(skyU.uMid, p.mid); c(skyU.uLow, p.low); c(skyU.uCloud, p.cloud); c(skyU.uSunC, p.sunC);
-      skyU.uSun.value.set(...p.sunAt); skyU.uNight.value = p.night ? 1 : 0; skyU.uSunR.value = p.sunR ?? .1;
+      skyU.uSun.value.set(...p.sunAt); skyU.uNight.value = p.night ? 1 : 0; skyU.uSunR.value = p.sunR ?? .1; pool.uniforms.uPool.value = p.pool ?? .3;
       this.sunDir.set(...p.light).normalize(); c(this.post.uniforms.uInk, p.ink);
     }
     render(focus) {
@@ -320,9 +370,9 @@
       r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
       this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
       smoke.uniforms.uSunV.value.copy(this.sunDir).transformDirection(this.cam.matrixWorldInverse); r.setRenderTarget(this.rtS); r.setClearColor(0, 0); r.clear(); r.render(this.smoke, this.cam);
-      r.setRenderTarget(null); r.render(this.pScene, this.pCam);
+      r.setRenderTarget(this.rtP); r.render(this.pScene, this.pCam); r.setRenderTarget(null); r.render(this.fScene, this.pCam);
     }
   }
 
-  BS.View = View; BS.grit = shared.uGrit; BS.shared = shared; BS.toon = toon; BS.smokeMat = smoke; BS.picture = picture;
+  BS.View = View; BS.grit = shared.uGrit; BS.shared = shared; BS.toon = toon; BS.smokeMat = smoke; BS.poolMat = pool; BS.picture = picture;
 })();

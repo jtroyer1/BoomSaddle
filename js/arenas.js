@@ -6,7 +6,7 @@
 
   class Arena {
     constructor(info, seed) {
-      Object.assign(this, info); this.group = new T.Group(); this.circles = []; this.boxes = []; this.hooks = []; this.spin = []; this.drums = [];
+      Object.assign(this, info); this.group = new T.Group(); this.circles = []; this.boxes = []; this.hooks = []; this.spin = []; this.drums = []; this.lights = [];
       this.b = new Builder(); this.g = new Builder(); this.rnd = BS.rng(seed);
     }
     ground() { return 0; }
@@ -181,7 +181,7 @@
     // Fence, light strings and stands.
     for (const s of [1, -1]) { b.box(209, 1.5, .6, '#8d8172', { p: [0, .9, s * 76.6] }); b.box(209, .4, .8, '#8a3a28', { p: [0, 1.75, s * 76.6] }); b.box(.6, 1.5, 154, '#8d8172', { p: [s * 104.6, .9, 0] }); b.box(.8, .4, 154, '#8a3a28', { p: [s * 104.6, 1.75, 0] }); }
     const poles = []; for (let x = -96; x <= 96; x += 32) poles.push([x, 74.4], [x, -74.4]); for (let z = -48; z <= 48; z += 32) poles.push([102.4, z], [-102.4, z]);
-    for (const [x, z] of poles) { b.cyl(.28, .34, 9, INK, { p: [x, 4.5, z], seg: 8 }); b.ball(.5, '#fff6c0', { p: [x, 9.2, z], glow: 1, seg: 8 }); a.circle(x, z, .4, 9); }
+    for (const [x, z] of poles) { b.cyl(.28, .34, 9, INK, { p: [x, 4.5, z], seg: 8 }); b.ball(.5, '#fff6c0', { p: [x, 9.2, z], glow: 1, seg: 8 }); a.circle(x, z, .4, 9); a.lights.push([x, z, 13, 13, '#ffcf7a', .5]); }
     const bulbs = (x1, z1, x2, z2) => { for (let i = 1; i < 14; i++) { const u = i / 14; b.ball(.2, '#ffcf7a', { p: [x1 + (x2 - x1) * u, 8.9 - Math.sin(u * Math.PI) * 2.2, z1 + (z2 - z1) * u], glow: (i * 7 + Math.round(x1)) % 3 ? 1 : -.1, seg: 6, seg2: 4 }); } };
     for (let x = -96; x < 96; x += 32) { bulbs(x, 74.4, x + 32, 74.4); bulbs(x, -74.4, x + 32, -74.4); }
     a.crowd([...a.stands(0, 82, 150, Math.PI), ...a.stands(111, 0, 100, -Math.PI / 2), ...a.stands(-111, 0, 100, Math.PI / 2)]);
@@ -202,7 +202,7 @@
     const race = mode === 'race', X = 58, Z = 46, W = 11; // street centre lines and half width
     const a = new Arena({
       id: 'neon', name: 'Neon Block', riders: 8, hx: 130.6, hz: 106.6, song: 1, dust: ['#5c5a58', '#787470', '#44423f'], smokes: [[0, .3, 8, .7], [-58, .3, 0, .6], [116, .3, -20, .7], [-116, .3, 40, .6]],
-      look: { lit: '#e9dcc0', shade: '#6a6c7c', exp: 1.55, fog: '#2f2d30', fogR: [60, 300], fogAmt: .88, top: '#0b0c10', mid: '#1f1f26', low: '#6e3c22', cloud: '#19191d', sunC: '#d8cfae', sunAt: [-.5, .42, -1], light: [-.45, .7, -.45], ink: '#07060a', dirt: '#3a3632', night: true, sunR: .05 },
+      look: { lit: '#e9dcc0', shade: '#6a6c7c', exp: 1.55, fog: '#2f2d30', fogR: [60, 300], fogAmt: .88, top: '#0b0c10', mid: '#1f1f26', low: '#6e3c22', cloud: '#19191d', sunC: '#d8cfae', sunAt: [-.5, .42, -1], light: [-.45, .7, -.45], ink: '#07060a', dirt: '#3a3632', night: true, sunR: .05, pool: 1 },
     }, 23), { b, g } = a;
     // Streets run along x = -116, 0, 116 and z = -92, 0, 92.
     const SX = [-116, 0, 116], SZ = [-92, 0, 92]; a.hx = 116 + W + 3.6; a.hz = 92 + W + 3.6;
@@ -212,14 +212,14 @@
     for (const x of SX) for (const z of SZ) for (const s of [1, -1]) for (let k = -4; k <= 4; k++) { if (Math.abs(x + s * 14.5) < 116) a.paint(3, 1.1, '#d8d0c0', x + s * 14.5, z + k * 2.2); if (Math.abs(z + s * 14.5) < 92) a.paint(1.1, 3, '#d8d0c0', x + k * 2.2, z + s * 14.5); }
     const wall = ['#7d5a4a', '#6a4640', '#5b6068', '#8c5a40', '#56625e', '#6b5a52', '#4f5058', '#8a7350'], lampC = ['#ff4a30', '#ffb040', '#ffd070', '#8fd0a0'];
     let n = 0;
-    const lamp = (x, z, c) => { b.cyl(.4, .55, .7, INK, { p: [x, .35, z], seg: 8 }); b.cyl(.17, .2, 7, '#5a5f5c', { p: [x, 3.6, z], seg: 8 }); b.box(1.4, .25, 1.4, INK, { p: [x, 7.1, z] }); b.ball(.75, c, { p: [x, 7.8, z], glow: 1, seg: 10 }); a.circle(x, z, .42, 9, true, undefined, .3); };
+    const lamp = (x, z, c) => { b.cyl(.4, .55, .7, INK, { p: [x, .35, z], seg: 8 }); b.cyl(.17, .2, 7, '#5a5f5c', { p: [x, 3.6, z], seg: 8 }); b.box(1.4, .25, 1.4, INK, { p: [x, 7.1, z] }); b.ball(.75, c, { p: [x, 7.8, z], glow: 1, seg: 10 }); a.circle(x, z, .42, 9, true, undefined, .3); a.lights.push([x, z, 17, 17, c, .3]); };
     // A row of buildings with shopfronts facing (nx, nz).
     const building = (x, z, w, d, h, col, faces) => {
       b.box(w, h, d, col, { p: [x, h / 2, z] }); b.box(w + .7, .7, d + .7, CREAM, { p: [x, h + .1, z] });
       for (const [nx, nz] of faces) {
         const span = nx ? d : w, off = (nx ? w : d) / 2, at = (u, y, o) => nx ? [x + nx * (off + o), y, z + u] : [x + u, y, z + nz * (off + o)], sz = (l, hh, t) => nx ? [t, hh, l] : [l, hh, t];
         const c = lampC[n % 4], aw = [[CREAM, '#8f3626'], ['#8a8272', '#3f5a54'], ['#a8803a', '#3a3634']][n % 3];
-        b.box(...sz(span - 2.4, 2.3, .16), n % 3 ? '#e8b45a' : '#26282c', { p: at(0, 1.75, .08), glow: n % 3 ? .75 : 0 });
+        b.box(...sz(span - 2.4, 2.3, .16), n % 3 ? '#e8b45a' : '#26282c', { p: at(0, 1.75, .08), glow: n % 3 ? .75 : 0 }); if (n % 3) { const [lx, , lz] = at(0, 0, 3.4), l = Math.min(span, 26); a.lights.push([lx, lz, nx ? 11 : l, nx ? l : 11, '#e8a84a', .26]); }
         for (let u = -span / 2 + 1.6, i = 0; u < span / 2 - 1; u += 1.5, i++) b.box(...sz(1.5, .16, 1.7), aw[i % 2], { p: at(u, 3.55, .8), r: nx ? [0, 0, -nx * .3] : [nz * .3, 0, 0] });
         b.box(...sz(span - 1, .16, .2), c, { p: at(0, 4.7, .1), glow: 1 });
         for (let y = 6.4; y < h - 1.6; y += 3) for (let u = -span / 2 + 2.2; u < span / 2 - 1.4; u += 2.9) { const on = a.rnd() < .24; b.box(...sz(1.5, 1.7, .1), on ? (a.rnd() < .7 ? '#ffe08a' : '#ff9a5a') : '#17171b', { p: at(u, y, .05), glow: on ? .9 : 0 }); }
@@ -303,8 +303,8 @@
 
   BS.Arena = Arena;
   BS.arenas = {
-    drivein: { build: driveIn, name: 'Sundown Drive-In', blurb: 'Flat, fast, full of posts. 10 riders.', modes: ['elimination', 'ball'], c: ['#ff7a5c', '#ffc46b'] },
-    neon: { build: neon, name: 'Neon Block', blurb: 'A street circuit after dark. 8 riders.', modes: ['race', 'elimination'], c: ['#7b2fd0', '#ff4f9a'] },
-    basin: { build: basin, name: 'Buzzard Basin', blurb: 'Rolling ground and a 24-rider free-for-all.', modes: ['elimination'], c: ['#12a5b5', '#ffd06a'] },
+    drivein: { build: driveIn, name: 'Sundown Drive-In', modes: ['elimination', 'ball'], song: 0 },
+    neon: { build: neon, name: 'Neon Block', modes: ['race', 'elimination'], song: 1 },
+    basin: { build: basin, name: 'Buzzard Basin', modes: ['elimination'], song: 2 },
   };
 })();

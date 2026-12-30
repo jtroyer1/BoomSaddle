@@ -26,17 +26,19 @@
 </div>
 <div id="banner"><b></b><span></span></div>
 <p id="np" aria-live="polite"></p>
-<div id="gone" hidden><b id="goneT">Out</b><button id="redo">Ride again (R)</button><button id="watch" class="plain">Keep watching</button></div>
+<div id="gone" hidden><b id="goneT">Out</b><button id="redo">Ride again</button><div class="watch"><button id="specL" aria-label="Watch the rider before">&lsaquo;</button><span id="specN"></span><button id="specR" aria-label="Watch the next rider">&rsaquo;</button></div></div>
 <div id="stick"><i></i></div>
 <div id="pads"><button data-k="L" class="l">L</button><button data-k="R" class="r">R</button><button data-k="boost">boost</button><button data-k="act" aria-label="Yank, tie or dive">★</button></div>
+
+<div id="dim"></div><div id="wipe"></div>
 
 <main id="menu" class="panel">
   <h1 aria-label="Boomsaddle">Boom<wbr>saddle</h1>
   <p class="lede">Rocket riders. Steel cables. Last one in wins.</p>
   <div class="arenas" role="group" aria-label="Arena">
-    <button data-arena="drivein" class="a1"><b>Sundown Drive-In</b><span>Flat dirt, full of posts. 10 riders, or five a side.</span></button>
-    <button data-arena="neon" class="a2"><b>Neon Block</b><span>City streets after dark. 8 riders.</span></button>
-    <button data-arena="basin" class="a3"><b>Buzzard Basin</b><span>Bleached hills, 24-rider free-for-all.</span></button>
+    <button data-arena="drivein" class="a1"><b>Sundown Drive-In</b><em></em><span>Flat dirt, full of posts. 10 riders, or five a side.</span></button>
+    <button data-arena="neon" class="a2"><b>Neon Block</b><em></em><span>City streets after dark. 8 riders.</span></button>
+    <button data-arena="basin" class="a3"><b>Buzzard Basin</b><em></em><span>Bleached hills, 24-rider free-for-all.</span></button>
   </div>
   <div class="row"><div class="seg" role="group" aria-label="Game"><button data-mode="elimination">Elimination</button><button data-mode="race">Race</button><button data-mode="ball">Ball</button></div>
   <div class="seg" role="group" aria-label="Rivals"><button data-skill="0">Rookies</button><button data-skill="1">Pros</button><button data-skill="2">Maniacs</button></div></div>
@@ -47,16 +49,22 @@
 
 <section id="how" class="panel card" hidden>
   <h2>How to ride</h2>
-  <p>Knock riders out of the saddle, then run them down before they find another rocket. Lose your own and you land on foot with three hooks: use them to steal a ride back.</p>
+  <p>Knock riders out of the saddle, then run them down before they find another rocket.</p>
   <div class="cols">
     <div><h3>On a rocket</h3><dl>
-      <dt>A D</dt><dd>Steer</dd><dt>W S</dt><dd>Faster, slower</dd><dt>Q or left click</dt><dd>Left cable. Tap once and it stays hooked; tap again to let go and slingshot. It bites into the rocket; only point blank does it catch the rider.</dd><dt>E or right click</dt><dd>Right cable</dd><dt>Space</dt><dd>One rival hooked: yank. Both cables hooked: tie the two together.</dd><dt>Shift</dt><dd>Boost. Swinging refills it.</dd></dl></div>
-    <div><h3>On foot</h3><dl>
-      <dt>W A S D, mouse</dt><dd>Run and aim</dd><dt>Click</dt><dd>Fire a hook. A passing rocket: reel in and take it. Up close, aim high to grab the rider instead. An empty rocket: reel yourself aboard. A post: leave a trip wire.</dd><dt>Space</dt><dd>Dive, which rockets pass over. On a wire: zip along it. Being dragged: mash it.</dd></dl>
-      <h3>Gamepad</h3><dl><dt>LB RB</dt><dd>Cables and hooks</dd><dt>A, X</dt><dd>Yank or dive, boost</dd><dt>Triggers</dt><dd>Faster, slower</dd></dl></div>
+      <dt data-k="A D|Left stick|Left thumb"></dt><dd>Steer</dd>
+      <dt data-k="W S|Triggers|Thumb up, down"></dt><dd>Faster, slower</dd>
+      <dt data-k="Q E or mouse|LB RB|L R"></dt><dd>Fire a cable to that side. It stays hooked until you tap again.</dd>
+      <dt data-k="Space|A|&#9733;"></dt><dd>One rival hooked: yank. Both cables hooked: tie the two together.</dd>
+      <dt data-k="Shift|X|Boost"></dt><dd>Boost. Swinging round posts refills it.</dd></dl></div>
+    <div><h3>On foot, three hooks</h3><dl>
+      <dt data-k="W A S D, mouse|Sticks|Thumb, drag"></dt><dd>Run, aim</dd>
+      <dt data-k="Click|LB RB|L R"></dt><dd>Fire a hook. Into a passing rocket: reel in and take it. Into an empty one: climb aboard. Into a post: leave a trip wire.</dd>
+      <dt data-k="Space|A|&#9733;"></dt><dd>Dive under a rocket. On a wire: zip along it. Being dragged: mash it.</dd></dl></div>
+    <div><h3>Ball</h3><p>Five a side, first to five. Ram the iron ball into their goal, or hook it and tow it. It is live: hold it three seconds and it shocks you, costs you half your grip and burns the line off.</p>
+      <h3>Worth knowing</h3><p>Posts and walls cut lines, yours too. An empty rocket that smokes is about to blow. Red drums explode, and you can tow them.</p></div>
   </div>
-  <p><b>Ball</b> is five a side at the drive-in. Ram the iron wrecking ball into the other team's goal, or hook it, tow it and press Space to heave it where your nose points. The ball is live: current creeps up your line, and after three seconds it shocks you, costs you half your grip and burns the line off. That goes for everybody. First to five, or most goals in three minutes. Nobody is ever out.</p>
-  <p>The mouse wheel or C moves the camera in and out. An empty rocket takes a few knocks: once it smokes, keep clear. Red drums explode, and you can tow them. A cable stretched across a street unseats whoever hits it, but posts and walls cut lines, so mind what you swing past. Esc pauses, F is full screen.</p>
+  <p class="keys">Mouse wheel or C: camera distance. Esc: pause. F: full screen.</p>
   <button class="back go">Back</button>
 </section>
 
@@ -76,7 +84,7 @@
 </section>
 
 <section id="results" class="panel card" hidden>
-  <h2 id="resT"></h2><p id="resS"></p>
+  <h2 id="resT"></h2><p id="resS"></p><p id="resR" hidden></p>
   <table><thead><tr><th></th><th>Rider</th><th id="resK">Knockouts</th><th>Unseated</th></tr></thead><tbody id="resB"></tbody></table>
   <button id="again" class="go">Ride again</button><button class="quit">Change arena</button>
 </section>

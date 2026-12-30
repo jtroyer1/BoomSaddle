@@ -226,6 +226,7 @@
       }
       // Scorches and scrapes that stay on the ground; the oldest is reused.
       const flat = new Builder().add(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), '#fff', { id: .03, raw: 1 }).geo(); this.marks = new T.InstancedMesh(flat, mats.decal, 420); this.marks.frustumCulled = false; this.marks.receiveShadow = true; this.marks.setColorAt(0, C.set('#fff')); this.marks.count = 0; this.mark = 0; scene.add(this.marks);
+      this.pools = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), BS.poolMat, 260); this.pools.frustumCulled = false; this.pools.instanceMatrix.setUsage(T.DynamicDrawUsage); this.pools.setColorAt(0, C.set('#fff')); this.pools.count = this.fixed = 0; scene.add(this.pools);
       const seg = new Builder().cyl(1, 1, 1, '#fff', { seg: 6, one: 1, id: .31, glow: .8, raw: 1 }).geo().translate(0, .5, 0);
       this.rope = new T.InstancedMesh(seg, mats.inst, 900); this.rope.frustumCulled = false; this.rope.castShadow = true; this.rope.setColorAt(0, C.set('#fff')); this.rope.count = 0; scene.add(this.rope);
       const hook = new Builder().cyl(.08, .08, .4, STEEL, { p: [0, .2, 0] }).add(new T.TorusGeometry(.22, .07, 6, 10, 4.2), STEEL, { p: [0, -.15, 0], r: [0, 0, -.5] }).add(new T.TorusGeometry(.22, .07, 6, 10, 4.2), STEEL, { p: [0, -.15, 0], r: [0, Math.PI / 2, -.5] }).geo();
@@ -242,6 +243,9 @@
       const e = .6, up = D3.set(ground(x - e, z) - ground(x + e, z), e * 2, ground(x, z - e) - ground(x, z + e)).normalize(), i = this.mark++ % 420; Q.setFromUnitVectors(UP3, up).multiply(Q2.setFromAxisAngle(UP3, yaw)); M.compose(P.set(x, ground(x, z) + .045 + (i % 7) * .003, z), Q, S.set(w, 1, l));
       this.marks.setMatrixAt(i, M); this.marks.setColorAt(i, C.set(color)); this.marks.count = Math.min(420, this.mark); this.marks.instanceMatrix.needsUpdate = true; this.marks.instanceColor.needsUpdate = true;
     }
+    // Pools of light: the arena's own come first and stay put, then whatever is burning this frame.
+    lights(list) { this.pools.count = 0; for (const [x, z, w, l, c, k] of list) this.pool(x, .26, z, w, l, c, k); this.fixed = this.pools.count; }
+    pool(x, y, z, w, l, color, k, yaw = 0, up) { const i = this.pools.count; if (i >= 260) return; Q.setFromAxisAngle(UP3, yaw); if (up) Q.premultiply(Q2.setFromUnitVectors(UP3, up)); M.compose(P.set(x, y, z), Q, S.set(w, 1, l)); this.pools.setMatrixAt(i, M); this.pools.setColorAt(i, C.set(color).multiplyScalar(k)); this.pools.count = i + 1; this.pools.instanceMatrix.needsUpdate = this.pools.instanceColor.needsUpdate = true; }
     clear() { for (const k in this.sets) this.sets[k].list.length = 0; this.mark = 0; this.marks.count = 0; }
     step(dt, ground) {
       for (const k in this.sets) {

@@ -7,7 +7,8 @@
   // Loop points are in seconds; each file carries a few bars past the loop so the echoes join up.
   const SONGS = [{ name: 'Last Reel at Sundown' }, { name: 'Neon Undertow' }, { name: 'Buzzard Stomp' }];
   const bytes = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
-  const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); no(new Error('missing ' + src)); }; document.head.append(e); });
+  const asked = new Map(), script = src => { if (!asked.has(src)) asked.set(src, new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); asked.delete(src); no(new Error('missing ' + src)); }; document.head.append(e); })); return asked.get(src); };
+  BS.fetchSound = i => (i === undefined ? script('audio/fx.js') : script(`audio/song${i}.js`)).catch(() => {}); // called ahead of time, so nothing is still loading when you light up
   const HIGH = new Set('Dot Mama Ginny Sister Vera Peggy Wanda Ada Faye Nan Iris'.split(' ')); // riders with the higher voices
   const LOUD = 26; // metres at which a sound has dropped to half
   // name: [recordings, volume, how much the pitch wanders]

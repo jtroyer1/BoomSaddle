@@ -5,8 +5,7 @@
   class Input {
     constructor(canvas) {
       this.canvas = canvas; this.keys = new Set(); this.mouse = [false, false, false]; this.dx = 0; this.dy = 0; this.edge = new Set(); this.locked = false; this.mx = 0; this.my = 0; this.playing = false; this.kind = 'keys'; this.pad = { b: [] }; this.stick = { x: 0, y: 0 }; this.tb = {}; this.line = { L: 0, R: 0 }; this.btn = { L: document.querySelector('#pads .l'), R: document.querySelector('#pads .r') };
-      const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
-      addEventListener('keydown', e => { if (typing(e) && e.code !== 'Escape') return; if (this.playing && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Tab')) e.preventDefault(); if (e.repeat) return; this.kind = 'keys'; this.keys.add(e.code); for (const k in K) if (K[k].includes(e.code)) this.edge.add(k); this.onkey?.(e.code, e); });
+      addEventListener('keydown', e => { if (this.playing && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Tab')) e.preventDefault(); if (e.repeat) return; this.kind = 'keys'; this.keys.add(e.code); for (const k in K) if (K[k].includes(e.code)) this.edge.add(k); this.onkey?.(e.code, e); });
       addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.mouse.fill(false); this.onblur?.(); });
       canvas.addEventListener('mousedown', e => { if (!this.playing) return; this.kind = 'keys'; this.mouse[e.button] = true; this.edge.add('m' + e.button); if (!this.locked) this.lock(); }); addEventListener('mouseup', e => { this.mouse[e.button] = false; });
       addEventListener('mousemove', e => { if (this.locked) { this.dx += e.movementX; this.dy += e.movementY; } this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1; });
@@ -24,11 +23,15 @@
       const end = e => { for (const t of e.changedTouches) { if (t.identifier === sid) { sid = null; this.stick.x = this.stick.y = 0; nub.style.transform = ''; el.style.opacity = 0; } if (t.identifier === lid) lid = null; } }; cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
       for (const b of document.querySelectorAll('#pads button')) { const k = b.dataset.k; b.addEventListener('touchstart', e => { e.preventDefault(); this.kind = 'touch'; this.tb[k] = true; this.edge.add(k); b.classList.add('on'); }, { passive: false }); for (const n of ['touchend', 'touchcancel']) b.addEventListener(n, e => { e.preventDefault(); this.tb[k] = false; b.classList.remove('on'); }); }
     }
+    rumble(v) { const g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected); if (this.kind !== 'pad' || v < .05) return; g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 60 + v * 220, strongMagnitude: Math.min(1, v), weakMagnitude: Math.min(1, v * .7) })?.catch?.(() => {}); }
     down(k) { return K[k].some(c => this.keys.has(c)) || !!this.tb[k]; }
     poll() {
       const g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected), was = this.pad.b; const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
-      if (!g) { this.pad = { b: [] }; return; } const b = g.buttons.map(q => q.pressed || q.value > .35), a = g.axes; this.pad = { b, lx: dz(a[0] || 0), ly: dz(a[1] || 0), rx: dz(a[2] || 0), ry: dz(a[3] || 0), lt: g.buttons[6]?.value || 0, rt: g.buttons[7]?.value || 0 };
-      const hit = i => b[i] && !was[i]; if (b.some(Boolean) || Math.abs(this.pad.lx) > .3) this.kind = 'pad'; if (hit(0)) this.edge.add('act'); if (hit(4)) this.edge.add('L'); if (hit(5)) this.edge.add('R'); if (hit(7)) this.edge.add('trig'); if (hit(9)) this.onkey?.('Escape'); if (hit(0) || hit(9)) this.onpad?.(hit(9) ? 'start' : 'a');
+      if (!g) { this.pad = { b: [] }; return; } const b = g.buttons.map(q => q.pressed || q.value > .35), a = g.axes; this.pad = { b, lx: dz(a[0] || 0), ly: dz(a[1] || 0), rx: dz(a[2] || 0), ry: dz(a[3] || 0), lt: g.buttons[6]?.value || 0, rt: g.buttons[7]?.value || 0 }; const P1 = this.pad;
+      const hit = i => b[i] && !was[i]; if (b.some(Boolean) || Math.abs(this.pad.lx) > .3) this.kind = 'pad'; if (hit(0)) this.edge.add('act'); if (hit(4)) this.edge.add('L'); if (hit(5)) this.edge.add('R'); if (hit(7)) this.edge.add('trig'); 
+      // Menus: the stick or the cross moves, A picks, B goes back. Holding a direction repeats it.
+      const go = b[12] || P1.ly < -.55 ? 'up' : b[13] || P1.ly > .55 ? 'down' : b[14] || P1.lx < -.55 ? 'left' : b[15] || P1.lx > .55 ? 'right' : '', now = performance.now(); if (go !== this.held) { this.held = go; this.again = now + 380; if (go) this.onnav?.(go); } else if (go && now > this.again) { this.again = now + 130; this.onnav?.(go); }
+      for (const [i, k] of [[0, 'a'], [1, 'b'], [9, 'start'], [4, 'left'], [5, 'right']]) if (hit(i)) this.onnav?.(k, i > 1 && i < 9);
     }
     // Writes this frame's wishes into the rider's controls.
     drive(j, cam, dt, sens) {

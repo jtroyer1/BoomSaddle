@@ -26,13 +26,16 @@
     }
     ring(n) {
       const a = this.arena, out = [], off = Math.random() * 6;
-      for (let i = 0; i < n; i++) {
+      if (a.nodes) for (const q of BS.shuffle([...a.nodes]).slice(0, n)) { // city: a junction each, facing down a street
+        const to = pick(a.nodes.filter(p => p !== q && (p.x === q.x || p.z === q.z) && Math.abs(p.x - q.x) + Math.abs(p.z - q.z) < 130)); out.push({ x: q.x + rand(-3, 3), z: q.z + rand(-3, 3), yaw: Math.atan2(to.x - q.x, to.z - q.z) });
+      }
+      for (let i = out.length; i < n; i++) {
         const t = i / n * BS.TAU + off; let k = .72, x, z;
         do { x = Math.sin(t) * a.hx * k; z = Math.cos(t) * a.hz * k; k -= .03; } while (!a.clear(x, z, 3.4) && k > .2);
-        if (a.nodes) { const nd = a.nodes.map(q => ({ q, d: Math.hypot(q.x - x, q.z - z) })).sort((p, q) => p.d - q.d)[0].q; if (!a.clear(x, z, 4)) { x = nd.x + rand(-6, 6); z = nd.z + rand(-6, 6); } }
         out.push({ x, z, yaw: Math.atan2(-x, -z) + .45 });
       }
-      return BS.shuffle(out);
+      BS.shuffle(out); const open = s => a.circles.every(c => { const dx = c.x - s.x, dz = c.z - s.z, u = -(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)); return u < -2 || u > 21 || Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) > 3.2; });
+      const i = out.findIndex(open); if (i > 0) [out[0], out[i]] = [out[i], out[0]]; return out; // the first is yours: nothing between you and the camera
     }
     addJockey(st, human) {
       this.jockeys.push({ id: this.nid++, st, name: st.name, human, state: 'ride', p: vec(), v: vec(), yaw: 0, rocket: null, grip: 100, hurtT: 9, boost: 1, ammo: 3, cab: { L: null, R: null, F: null }, cd: { L: 0, R: 0, F: 0 }, was: {}, ctl: { steer: 0, thr: 0, mx: 0, mz: 0 }, aim: 0, aimP: 0, safe: 0, tum: 0, roll: 0, rollCd: 0, kos: 0, yanks: 0, struggle: 0, spin: vec(), ang: vec(), cp: 0, lap: 0, prog: 0, ai: { t: Math.random() * .2, dir: 0, tgt: null, tt: 0, hold: 0, side: null, lane: rand(-5, 5), nerve: rand(.6, 1.2) } });
