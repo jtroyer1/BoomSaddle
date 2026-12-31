@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Boomsaddle</title>
-<meta name="claude:search" content="Boomsaddle is a gritty, cel-shaded 3D arcade game played in the browser, drawn in dirty ink, rust and smoke. You ride a rocket, fire steel cables from either side to swing round posts and yank rivals out of the saddle, and fight on foot with a three-shot grapple when you get knocked off. Three arenas: a drive-in, a street circuit for racing after dark, and a 24-rider desert free-for-all, plus a five-a-side ball mode with goals, and a surf-rock soundtrack. A rocket rodeo, vehicular combat, elimination and rocket ball game.">
+<meta name="claude:search" content="Boomsaddle is a gritty, cel-shaded 3D arcade game played in the browser, drawn in dirty ink, rust and smoke. You ride a rocket, fire steel cables from either side to swing round posts and yank rivals out of the saddle, and fight on foot with a three-shot grapple when you get knocked off. Three arenas: a drive-in, a street circuit for racing after dark, and a 24-rider desert free-for-all, plus a five-a-side ball mode with goals, two-player split-screen, and a surf-rock soundtrack. A rocket rodeo, vehicular combat, elimination and rocket ball game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +12,7 @@
 
 <div id="hud" aria-live="off">
   <div id="score"><b id="bigN">10</b><span id="bigL">still in</span><div id="goals"><span id="t0">Cobalt</span><b id="s0">0</b><b id="s1">0</b><span id="t1">Sulphur</span></div><em id="sub"></em></div>
-  <div id="tally"><b id="kos">0</b><span id="kosL">knockouts</span></div>
+  <div id="tally"><em id="tag" hidden></em><b id="kos">0</b><span id="kosL">knockouts</span></div>
   <div id="feed"></div>
   <p id="tip" hidden></p>
   <div id="strain" hidden><i></i></div>
@@ -23,10 +23,12 @@
   </div>
   <div id="mag" aria-label="Hooks left"><i></i><i></i><i></i><span>hooks</span></div>
   <button id="halt" aria-label="Pause"><i></i><i></i></button>
+  <div id="say" class="banner"><b></b><span></span></div>
 </div>
-<div id="banner"><b></b><span></span></div>
+<div id="seam"></div>
+<div id="banner" class="banner"><b></b><span></span></div>
 <p id="np" aria-live="polite"></p>
-<div id="gone" hidden><b id="goneT">Out</b><button id="redo">Ride again</button><div class="watch"><button id="specL" aria-label="Watch the rider before">&lsaquo;</button><span id="specN"></span><button id="specR" aria-label="Watch the next rider">&rsaquo;</button></div></div>
+<div id="gone" hidden><b id="goneT">Out</b><button id="redo">Ride again</button><div class="watch" id="watch"><button id="specL" aria-label="Watch the rider before">&lsaquo;</button><span id="specN"></span><button id="specR" aria-label="Watch the next rider">&rsaquo;</button></div></div>
 <div id="stick"><i></i></div>
 <div id="pads"><button data-k="L" class="l">L</button><button data-k="R" class="r">R</button><button data-k="boost">boost</button><button data-k="act" aria-label="Yank, tie or dive">★</button></div>
 
@@ -41,10 +43,14 @@
     <button data-arena="basin" class="a3"><b>Buzzard Basin</b><em></em><span>Bleached hills, 24-rider free-for-all.</span></button>
   </div>
   <div class="row"><div class="seg" role="group" aria-label="Game"><button data-mode="elimination">Elimination</button><button data-mode="race">Race</button><button data-mode="ball">Ball</button></div>
-  <div class="seg" role="group" aria-label="Rivals"><button data-skill="0">Rookies</button><button data-skill="1">Pros</button><button data-skill="2">Maniacs</button></div></div>
-  <div class="rider"><button id="prev" aria-label="Previous rider">&lsaquo;</button><span id="who">Dot Comet</span><button id="next" aria-label="Next rider">&rsaquo;</button></div>
+  <div class="seg" role="group" aria-label="Rivals"><button data-skill="0">Rookies</button><button data-skill="1">Pros</button><button data-skill="2">Maniacs</button></div>
+  <div class="seg heads" role="group" aria-label="Players"><button data-players="1">One player</button><button data-players="2">Two players</button></div>
+  <div class="seg heads" role="group" aria-label="Sides" id="sides" hidden><button data-versus="">Same side</button><button data-versus="1">Against each other</button></div></div>
+  <div class="riders"><div class="rider"><button id="prev" aria-label="Previous rider">&lsaquo;</button><span id="who">Dot Comet</span><button id="next" aria-label="Next rider">&rsaquo;</button></div>
+  <div class="rider" id="rider2" hidden><button id="prev2" aria-label="Previous rider for player 2">&lsaquo;</button><span id="who2">Moe Mentum</span><button id="next2" aria-label="Next rider for player 2">&rsaquo;</button></div></div>
+  <p id="joined" aria-live="polite" hidden></p>
   <button id="ride" class="go">Ride</button>
-  <div class="links"><button data-open="how">How to ride</button><button data-open="opts">Settings</button></div>
+  <div class="links"><button data-open="how">How to ride</button><button class="swap" hidden>Swap controls</button><button data-open="opts">Settings</button></div>
 </main>
 
 <section id="how" class="panel card" hidden>
@@ -64,6 +70,7 @@
     <div><h3>Ball</h3><p>Five a side, first to five. Ram the iron ball into their goal, or hook it and tow it. It is live: hold it three seconds and it shocks you, costs you half your grip and burns the line off.</p>
       <h3>Worth knowing</h3><p>Posts and walls cut lines, yours too. An empty rocket that smokes is about to blow. Red drums explode, and you can tow them.</p></div>
   </div>
+  <div id="howTwo" hidden><h3>Two players</h3><p>Press a button on a controller to join. One goes to player 2; with two, the first to join is player 1, and Swap controls, on the menu and when paused, changes them round. Sharing the keyboard, player 1 has W A S D, Q and E for lines, Space and left Shift. Player 2 has the arrows, &lt; and &gt; for lines, / to yank or dive, and right Shift. On foot, left and right turn you round.</p></div>
   <p class="keys">Mouse wheel or C: camera distance. Esc: pause. F: full screen.</p>
   <button class="back go">Back</button>
 </section>
@@ -75,12 +82,14 @@
   <label for="zoom">Camera distance<input id="zoom" type="range" min=".6" max="1.8" step=".05"></label>
   <label for="shake">Camera shake<input id="shake" type="range" min="0" max="1.5" step=".1"></label>
   <label for="sens">Aim speed<input id="sens" type="range" min=".3" max="2.5" step=".1"></label>
+  <div class="opt" id="optSplit" hidden><span>Two players</span><div class="seg" role="group" aria-label="Split screen"><button data-split="stack">One above the other</button><button data-split="side">Side by side</button></div></div>
   <button class="back go">Back</button>
 </section>
 
 <section id="pause" class="panel card" hidden>
   <h2>Paused</h2>
-  <button id="resume" class="go">Back to it</button><button id="restart">Start over</button><button data-open="how">How to ride</button><button data-open="opts">Settings</button><button class="quit">Leave</button>
+  <p id="lost" hidden></p>
+  <button id="resume" class="go">Back to it</button><button id="restart">Start over</button><button class="swap" hidden>Swap controls</button><button data-open="how">How to ride</button><button data-open="opts">Settings</button><button class="quit">Leave</button>
 </section>
 
 <section id="results" class="panel card" hidden>

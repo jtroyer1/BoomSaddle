@@ -15,9 +15,10 @@
     constructor(arena, o) {
       Object.assign(this, { arena, mode: o.mode, skill: o.skill, emit: o.emit || (() => {}), t: 0, clock: 0, phase: 'count', count: 3.2, jockeys: [], rockets: [], cables: [], drums: [], queue: [], overtime: false, laps: 4, finished: 0, attract: !!o.attract, nid: 1 });
       if (this.attract) this.phase = 'play';
-      const n = o.riders || arena.riders, order = [o.player ?? 0, ...BS.shuffle(BS.cast.map((_, i) => i).filter(i => i !== (o.player ?? 0)))].slice(0, n);
-      const ball = this.mode === 'ball'; order.forEach((ci, i) => { this.addJockey(ball ? BS.kitOut(BS.cast[ci], i % 2) : BS.cast[ci], i === 0 && !this.attract); if (ball) this.jockeys[i].team = i % 2; });
-      this.player = this.attract ? null : this.jockeys[0];
+      const n = o.riders || arena.riders, one = o.player ?? 0, two = this.attract ? undefined : o.second, order = [one, ...(two === undefined ? [] : [two]), ...BS.shuffle(BS.cast.map((_, i) => i).filter(i => i !== one && i !== two))].slice(0, n);
+      const ball = this.mode === 'ball'; if (ball && two !== undefined && !o.versus) [order[1], order[2]] = [order[2], order[1]]; // sides alternate down the list, so a friend on your side goes third
+      order.forEach((ci, i) => { this.addJockey(ball ? BS.kitOut(BS.cast[ci], i % 2) : BS.cast[ci], (i === 0 || ci === two) && !this.attract); if (ball) this.jockeys[i].team = i % 2; });
+      this.humans = this.jockeys.filter(j => j.human); this.player = this.humans[0] || null; if (this.humans.length > 1) this.humans.forEach((j, i) => { j.n = i + 1; }); // n: which player, once there are two
       this.limit = 100 + n * 4; if (ball) { this.setupBall(); return; }
       const slots = this.mode === 'race' ? this.jockeys.map((_, i) => ({ x: arena.startAt.x - 9 - Math.floor(i / 3) * 8, z: arena.startAt.z + (i % 3 - 1) * 6.5, yaw: Math.PI / 2 })) : this.ring(n);
       if (this.mode === 'race') slots.reverse(); // you start at the back
@@ -35,7 +36,7 @@
         out.push({ x, z, yaw: Math.atan2(-x, -z) + .45 });
       }
       BS.shuffle(out); const open = s => a.circles.every(c => { const dx = c.x - s.x, dz = c.z - s.z, u = -(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)); return u < -2 || u > 21 || Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) > 3.2; });
-      const i = out.findIndex(open); if (i > 0) [out[0], out[i]] = [out[i], out[0]]; return out; // the first is yours: nothing between you and the camera
+      for (let k = 0; k < Math.max(1, this.humans.length); k++) { const i = out.findIndex((s, i) => i >= k && open(s)); if (i > k) [out[k], out[i]] = [out[i], out[k]]; } return out; // the first are the players': nothing between you and the camera
     }
     addJockey(st, human) {
       this.jockeys.push({ id: this.nid++, st, name: st.name, human, state: 'ride', p: vec(), v: vec(), yaw: 0, rocket: null, grip: 100, hurtT: 9, boost: 1, ammo: 3, cab: { L: null, R: null, F: null }, cd: { L: 0, R: 0, F: 0 }, was: {}, ctl: { steer: 0, thr: 0, mx: 0, mz: 0 }, aim: 0, aimP: 0, safe: 0, tum: 0, roll: 0, rollCd: 0, kos: 0, yanks: 0, struggle: 0, spin: vec(), ang: vec(), cp: 0, lap: 0, prog: 0, ai: { t: Math.random() * .2, dir: 0, tgt: null, tt: 0, hold: 0, side: null, lane: rand(-5, 5), nerve: rand(.6, 1.2) } });
@@ -313,9 +314,9 @@
     race(dt) {
       const cps = this.cps(), N = cps.length;
       for (const j of this.jockeys) {
-        if (j.done) continue; const p = j.rocket ? j.rocket.p : j.p, c = cps[j.cp % N], pr = cps[(j.cp + N - 1) % N], d = dist2(p, c), seg = dist2(c, pr); j.prog = j.cp + clamp(1 - d / seg, -.9, .99); if (c.line ? p.x > c.x && p.x < c.x + 45 && Math.abs(p.z - c.z) < 16 : d < 20) { j.cp++; if (j.cp % N === 0) { j.lap++; const time = this.clock - (j.lapAt || 0); j.lapAt = this.clock; j.best = Math.min(j.best || 1e9, time); this.emit('lap', { j, time }); if (j.lap >= this.laps) { j.done = true; j.time = this.clock; j.place = ++this.finished; this.emit('finish', { j }); if (this.phase !== 'over' && (j.human || this.finished >= this.jockeys.length - 1)) { this.phase = 'over'; this.winner = this.jockeys.find(q => q.place === 1); this.emit('over', { j: this.winner }); } } } }
+        if (j.done) continue; const p = j.rocket ? j.rocket.p : j.p, c = cps[j.cp % N], pr = cps[(j.cp + N - 1) % N], d = dist2(p, c), seg = dist2(c, pr); j.prog = j.cp + clamp(1 - d / seg, -.9, .99); if (c.line ? p.x > c.x && p.x < c.x + 45 && Math.abs(p.z - c.z) < 16 : d < 20) { j.cp++; if (j.cp % N === 0) { j.lap++; const time = this.clock - (j.lapAt || 0); j.lapAt = this.clock; j.best = Math.min(j.best || 1e9, time); this.emit('lap', { j, time }); if (j.lap >= this.laps) { j.done = true; j.time = this.clock; j.place = ++this.finished; this.emit('finish', { j }); if (this.phase !== 'over' && ((j.human && this.humans.every(h => h.done)) || this.finished >= this.jockeys.length - 1)) { this.phase = 'over'; this.winner = this.jockeys.find(q => q.place === 1); this.emit('over', { j: this.winner }); } } } }
       }
-      const lead = Math.max(...this.jockeys.map(j => j.prog)), me = this.player ? this.player.prog : lead; for (const j of this.jockeys) if (!j.human) j.pace = clamp(1 - (j.prog - me) * .035, .88, 1.1); // mild rubber band
+      const lead = Math.max(...this.jockeys.map(j => j.prog)), still = this.humans.filter(j => !j.done), me = still.length ? still.reduce((t, j) => t + j.prog, 0) / still.length : lead; for (const j of this.jockeys) if (!j.human) j.pace = clamp(1 - (j.prog - me) * .035, .88, 1.1); // mild rubber band
     }
     stranded(j, dt) { // nobody is out in this mode, so send a rocket to anyone left without one
       if (j.state === 'foot') { j.footT = (j.footT || 0) + dt; if (j.footT > 5 && !this.queue.length && !this.rockets.some(r => !r.rider && dist2(r.p, j.p) < 34)) { j.footT = 0; const idle = this.rockets.findIndex(r => !r.rider && !r.drop); if (this.rockets.length > this.jockeys.length + 2 && idle >= 0) { this.emit('gone', { r: this.rockets[idle] }); this.rockets.splice(idle, 1); } this.supply(j.st); } } else j.footT = 0;
@@ -345,9 +346,9 @@
     if (race) { const P = sim.arena.path; if (ai.wp === undefined) ai.wp = 0; const cur = j.cp % 7; if (cur === 6) goal = { x: sim.arena.startAt.x + 30, z: sim.arena.startAt.z + ai.lane }; else { const e = P[cur * 2], x = P[cur * 2 + 1], corner = sim.arena.corners[cur]; goal = dist2(r.p, corner) > 24 ? { x: e.x + (Math.abs(e.z - corner.z) > 1 ? ai.lane : 0), z: e.z + (Math.abs(e.x - corner.x) > 1 ? ai.lane : 0) } : x; if (dist2(r.p, corner) < 21) goal = x; } }
     else if (!(goal = sim.ball && sim.chase(j, sk))) {
       const bad = !ai.tgt || ai.tgt.state === 'out' || ai.tt <= 0;
-      if (bad) { // someone on foot is a gift; the player only gets so many hunters at once
-        const on = sim.player ? sim.jockeys.filter(k => k !== j && k.state === 'ride' && k.ai.tgt === sim.player).length : 0; let best = null, bs = 1e9;
-        for (const k of sim.jockeys) { if (!sim.foe(j, k) || k.state === 'out') continue; const p = k.rocket ? k.rocket.p : k.p; let s = (dist2(r.p, p) + (sim.ball ? dist2(sim.ball.p, p) * .6 : 0)) * rand(.7, 1.3) - (k.rocket ? 0 : 26 * sk) - (100 - k.grip) * .12; if (k.human && on >= (sim.ball ? 1 : [1, 2, 4][sim.skill])) s += 90; if (s < bs) { bs = s; best = k; } } ai.tgt = best; ai.tt = rand(1.6, 4);
+      if (bad) { // someone on foot is a gift; a player only gets so many hunters at once
+        const on = h => sim.jockeys.filter(k => k !== j && k.state === 'ride' && k.ai.tgt === h).length; let best = null, bs = 1e9;
+        for (const k of sim.jockeys) { if (!sim.foe(j, k) || k.state === 'out') continue; const p = k.rocket ? k.rocket.p : k.p; let s = (dist2(r.p, p) + (sim.ball ? dist2(sim.ball.p, p) * .6 : 0)) * rand(.7, 1.3) - (k.rocket ? 0 : 26 * sk) - (100 - k.grip) * .12; if (k.human && on(k) >= (sim.ball ? 1 : [1, 2, 4][sim.skill])) s += 90; if (s < bs) { bs = s; best = k; } } ai.tgt = best; ai.tt = rand(1.6, 4);
       }
       const k = ai.tgt; if (!k) { goal = { x: 0, z: 0 }; } else { const p = k.rocket ? k.rocket.p : k.p, v = k.rocket ? k.rocket.v : k.v, d = dist2(r.p, p), lead = clamp(d / Math.max(sp, 14), 0, 1.3) * (.4 + sk * .6), side = k.rocket && d < 30 ? 5.5 * Math.sign(ai.lane || 1) : 0; goal = { x: p.x + v.x * lead + Math.cos(r.yaw) * side, z: p.z + v.z * lead - Math.sin(r.yaw) * side }; }
     }
