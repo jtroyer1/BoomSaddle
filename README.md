@@ -9,7 +9,7 @@ The tunes are original, played on sampled guitars, drums, bass and trumpets, and
 | | |
 |---|---|
 | ![Neon Block](docs/neon.jpg) | ![Buzzard Basin](docs/basin.jpg) |
-| ![Ball mode at the drive-in](docs/ball.jpg) | |
+| ![Ball mode at the drive-in](docs/ball.jpg) | ![Two players, one above the other](docs/split.jpg) |
 
 ## Play
 
@@ -28,6 +28,22 @@ Open `index.html` in a browser. Nothing to install or build, and it works offlin
 
 Gamepad: LB/RB cables and hooks, triggers for speed, A yank or dive, X boost, right stick aims. Touch controls appear on a phone.
 The menus work by mouse, arrow keys, gamepad or touch. Wins and best laps are kept in the browser you play in.
+
+### Two players
+
+Pick **Two players** on the menu. It works in every arena and mode, on one computer, with rivals filling the other seats. The views sit
+one above the other; Settings has side by side. A gamepad goes to player 2, and with two gamepads you get one each. Or share the keyboard:
+
+| | Player 1 | Player 2 |
+|---|---|---|
+| Steer, faster, slower | W A S D | Arrows |
+| Left line, right line | Q, E | <, > (the comma and full stop keys) |
+| Yank, tie, dive | Space | / or Enter |
+| Boost | Left Shift | Right Shift |
+| On foot | A, D turn, W, S run | Left, right turn, up, down run |
+
+When one of you is out, that half watches somebody else until the match ends. A race waits for both of you. In ball you can ride for the
+same side or against each other. Two-player rides leave your saved wins and best laps alone.
 
 ## Rules
 
@@ -64,14 +80,14 @@ The menus work by mouse, arrow keys, gamepad or touch. Wins and best laps are ke
 | `js/audio.js` | plays the band, the effects and the screams, and balances them |
 | `audio/` | the finished tunes and effects, with [credits and licences](audio/CREDITS.md) |
 | `tools/audio/` | the tunes note by note, and the scripts that render them; not needed to play |
-| `js/game.js`, `js/hud.js`, `js/input.js` | running order and camera, overlay, controls |
+| `js/game.js`, `js/hud.js`, `js/input.js` | running order and camera, overlay, controls; a "seat" is one player's share of all three |
 | `vendor/` | three.js (MIT) and two fonts (OFL) |
 
 ## Tests
 
 ```
 node tests/soak.js 3     # bots play whole matches with no graphics
-node tests/soak.js 8 ball  # just one arena or mode
+node tests/soak.js 8 ball  # just one arena or mode; duo for two-player matches
 node tests/physics.js 3  # referees bot matches: lines through posts, bodies in walls, anything that jumps
-node tests/play.js       # real keys and mouse check every cable trick (needs Playwright); add main, ball or menus for one part
+node tests/play.js       # real keys and mouse check every cable trick (needs Playwright); add main, ball, menus or duo for one part
 ```
