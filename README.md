@@ -26,13 +26,19 @@ Open `index.html` in a browser. Nothing to install or build, and it works offlin
 | Esc, F, R | Pause, full screen, ride again once you are out or it is over | |
 | A, D once you are out | Watch the rider before, the next one | |
 
-Gamepad: LB/RB cables and hooks, triggers for speed, A yank or dive, X boost, right stick aims. Touch controls appear on a phone.
+Gamepad: left stick or cross steers and runs, triggers for speed, LB/RB cables and hooks, A yank or dive, X boost, right stick aims. Touch controls appear on a phone.
 The menus work by mouse, arrow keys, gamepad or touch. Wins and best laps are kept in the browser you play in.
 
 ### Two players
 
 Pick **Two players** on the menu. It works in every arena and mode, on one computer, with rivals filling the other seats. The views sit
-one above the other; Settings has side by side. A gamepad goes to player 2, and with two gamepads you get one each. Or share the keyboard:
+one above the other; Settings has side by side.
+
+**Controllers.** Press a button on one to join. The first goes to player 2, so player 1 keeps the keyboard. With two, the first to join is
+player 1 and the next is player 2. **Swap controls**, on the menu and when paused, changes them round, and the menu shows who has what. If
+one drops out the ride pauses, and a button press picks it up again. Xbox, PlayStation and Switch pads get their own button names in the tips.
+
+Or share the keyboard:
 
 | | Player 1 | Player 2 |
 |---|---|---|

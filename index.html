@@ -48,8 +48,9 @@
   <div class="seg heads" role="group" aria-label="Sides" id="sides" hidden><button data-versus="">Same side</button><button data-versus="1">Against each other</button></div></div>
   <div class="riders"><div class="rider"><button id="prev" aria-label="Previous rider">&lsaquo;</button><span id="who">Dot Comet</span><button id="next" aria-label="Next rider">&rsaquo;</button></div>
   <div class="rider" id="rider2" hidden><button id="prev2" aria-label="Previous rider for player 2">&lsaquo;</button><span id="who2">Moe Mentum</span><button id="next2" aria-label="Next rider for player 2">&rsaquo;</button></div></div>
+  <p id="joined" aria-live="polite" hidden></p>
   <button id="ride" class="go">Ride</button>
-  <div class="links"><button data-open="how">How to ride</button><button data-open="opts">Settings</button></div>
+  <div class="links"><button data-open="how">How to ride</button><button class="swap" hidden>Swap controls</button><button data-open="opts">Settings</button></div>
 </main>
 
 <section id="how" class="panel card" hidden>
@@ -69,7 +70,7 @@
     <div><h3>Ball</h3><p>Five a side, first to five. Ram the iron ball into their goal, or hook it and tow it. It is live: hold it three seconds and it shocks you, costs you half your grip and burns the line off.</p>
       <h3>Worth knowing</h3><p>Posts and walls cut lines, yours too. An empty rocket that smokes is about to blow. Red drums explode, and you can tow them.</p></div>
   </div>
-  <div id="howTwo" hidden><h3>Two players</h3><p>A gamepad goes to player 2, and with two gamepads you get one each. Sharing the keyboard, player 1 has W A S D, Q and E for lines, Space and left Shift. Player 2 has the arrows, &lt; and &gt; for lines, / to yank or dive, and right Shift. On foot, left and right turn you round.</p></div>
+  <div id="howTwo" hidden><h3>Two players</h3><p>Press a button on a controller to join. One goes to player 2; with two, the first to join is player 1, and Swap controls, on the menu and when paused, changes them round. Sharing the keyboard, player 1 has W A S D, Q and E for lines, Space and left Shift. Player 2 has the arrows, &lt; and &gt; for lines, / to yank or dive, and right Shift. On foot, left and right turn you round.</p></div>
   <p class="keys">Mouse wheel or C: camera distance. Esc: pause. F: full screen.</p>
   <button class="back go">Back</button>
 </section>
@@ -87,7 +88,8 @@
 
 <section id="pause" class="panel card" hidden>
   <h2>Paused</h2>
-  <button id="resume" class="go">Back to it</button><button id="restart">Start over</button><button data-open="how">How to ride</button><button data-open="opts">Settings</button><button class="quit">Leave</button>
+  <p id="lost" hidden></p>
+  <button id="resume" class="go">Back to it</button><button id="restart">Start over</button><button class="swap" hidden>Swap controls</button><button data-open="how">How to ride</button><button data-open="opts">Settings</button><button class="quit">Leave</button>
 </section>
 
 <section id="results" class="panel card" hidden>
