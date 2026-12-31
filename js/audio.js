@@ -96,11 +96,11 @@
       set(e.arc.g.gain, zap ? .25 + (zap / 3) ** 2 * 1.5 : 0, .04); set(e.arc.s.playbackRate, .75 + zap * .3); // the ball's current on its way up your line
     }
     // The nearest rivals' rockets, bending in pitch as they come and go.
-    traffic(list, ear, v) {
-      const T = this.cars ||= [], t = this.c.currentTime, by = list.map(r => ({ r, d: Math.hypot(r.p.x - ear.x, r.p.z - ear.z) })).filter(o => o.d < 75).sort((a, b) => a.d - b.d).slice(0, 5);
+    traffic(list, ears) {
+      const T = this.cars ||= [], t = this.c.currentTime, by = list.map(r => ears.map(ear => ({ r, ear, d: Math.hypot(r.p.x - ear.x, r.p.z - ear.z) })).reduce((a, b) => b.d < a.d ? b : a)).filter(o => o.d < 75).sort((a, b) => a.d - b.d).slice(0, 5);
       if (!T.length) { if (!this.bank.engine || !this.bank.burn) return; for (let i = 0; i < 5; i++) { const w = this.c.createStereoPanner(); w.connect(this.fx); T.push({ w, h: this.hum(i % 2 ? 'burn' : 'engine', w, 1), base: .88 + i * .07, r: null }); } }
       for (const q of T) if (q.r && !by.some(o => o.r === q.r)) { q.r = null; q.h.g.gain.setTargetAtTime(0, t, .09); q.free = t + .3; }
-      for (const o of by) { const q = T.find(z => z.r === o.r) || T.find(z => !z.r && !(z.free > t)); if (!q) continue; q.r = o.r; const [, pan] = this.where(o.r.p, ear), rx = (o.r.p.x - ear.x) / (o.d + .5), rz = (o.r.p.z - ear.z) / (o.d + .5), away = (o.r.v.x - v.x) * rx + (o.r.v.z - v.z) * rz, sp = Math.hypot(o.r.v.x, o.r.v.z) / 45; q.h.g.gain.setTargetAtTime((.2 + sp * .36) / (1 + (o.d / 13) ** 2), t, .05); q.w.pan.setTargetAtTime(pan * .85, t, .05); q.h.s.playbackRate.setTargetAtTime(q.base * (.8 + sp * .4) * clamp(1 / (1 + away / 170), .72, 1.4), t, .05); }
+      for (const o of by) { const q = T.find(z => z.r === o.r) || T.find(z => !z.r && !(z.free > t)); if (!q) continue; q.r = o.r; const { ear } = o, v = ear.v, [, pan] = this.where(o.r.p, ear), rx = (o.r.p.x - ear.x) / (o.d + .5), rz = (o.r.p.z - ear.z) / (o.d + .5), away = (o.r.v.x - v.x) * rx + (o.r.v.z - v.z) * rz, sp = Math.hypot(o.r.v.x, o.r.v.z) / 45; q.h.g.gain.setTargetAtTime((.2 + sp * .36) / (1 + (o.d / 13) ** 2), t, .05); q.w.pan.setTargetAtTime(pan * .85, t, .05); q.h.s.playbackRate.setTargetAtTime(q.base * (.8 + sp * .4) * clamp(1 / (1 + away / 170), .72, 1.4), t, .05); }
     }
   }
   BS.Audio = Audio; BS.SONGS = SONGS;

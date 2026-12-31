@@ -19,11 +19,12 @@ window.BS = {};
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+  BS.MARK = ['#ffffff', '#cfa2ee']; // two players: whose name, whose dot on the radar
   BS.rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
   BS.pick = list => list[Math.random() * list.length | 0];
   BS.shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [list[i], list[k]] = [list[k], list[i]]; } return list; };
 
-  const defaults = { arena: 'drivein', mode: 'elimination', skill: 0, rider: 0, music: .7, sfx: .8, shake: 1, sens: 1, zoom: 1, rides: 0, log: {} };
+  const defaults = { arena: 'drivein', mode: 'elimination', skill: 0, rider: 0, music: .7, sfx: .8, shake: 1, sens: 1, zoom: 1, rides: 0, log: {}, players: 1, rider2: 1, versus: false, split: 'stack', duos: 0 };
   BS.settings = { ...defaults };
   try { Object.assign(BS.settings, JSON.parse(localStorage.getItem('boomsaddle') || '{}')); } catch (e) { /* storage may be off */ }
   BS.save = () => { try { localStorage.setItem('boomsaddle', JSON.stringify(BS.settings)); } catch (e) { /* fine */ } };

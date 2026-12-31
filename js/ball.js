@@ -86,7 +86,7 @@
     jobs() { // two go for the ball, one minds the goal, the rest make trouble
       if (this.t < (this.jobsAt || 0)) return; this.jobsAt = this.t + .35; const b = this.ball;
       for (const t of [0, 1]) {
-        const s = way(t), L = this.jockeys.filter(j => j.team === t && j !== this.player && j.rocket).map(j => ({ j, d: dist2(j.rocket.p, b.p) + ((j.rocket.p.x - b.p.x) * s > 4 ? 16 : 0) - (j.ai.job === 'ball' ? 9 : 0) })).sort((p, q) => p.d - q.d); const n = this.player && (t === this.player.team || this.skill === 0 || (this.skill === 1 && this.score[t] >= this.score[1 - t])) ? 1 : 2; // you are your side's second; Pros only send two when behind
+        const s = way(t), L = this.jockeys.filter(j => j.team === t && !j.human && j.rocket).map(j => ({ j, d: dist2(j.rocket.p, b.p) + ((j.rocket.p.x - b.p.x) * s > 4 ? 16 : 0) - (j.ai.job === 'ball' ? 9 : 0) })).sort((p, q) => p.d - q.d); const n = this.player && (this.humans.some(h => h.team === t) || this.skill === 0 || (this.skill === 1 && this.score[t] >= this.score[1 - t])) ? 1 : 2; // you are your side's second; Pros only send two when behind
         L.forEach((e, i) => e.j.ai.job = i < n ? 'ball' : 'rough'); if (!this.golden && L.length > n) { const k = L.slice(n).sort((p, q) => p.j.rocket.p.x * s - q.j.rocket.p.x * s)[0]; k.j.ai.job = 'keep'; }
       }
     },

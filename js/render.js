@@ -316,7 +316,7 @@
       r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
       shared.uGrit.value = grit(); this.scale = 1; this.maxDpr = 2;
       this.scene = new T.Scene(); this.scene.add(sky);
-      this.cam = new T.PerspectiveCamera(70, 1, .35, 1400);
+      this.cams = [0, 1].map(() => new T.PerspectiveCamera(70, 1, .35, 1400)); this.cam = this.cams[0]; this.split = null; // null for one picture, 'stack' or 'side' for two
       const sun = this.sun = new T.DirectionalLight(0xffffff, 1);
       sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 320 });
@@ -339,12 +339,15 @@
     resize() {
       const w = Math.max(innerWidth, 2), hgt = Math.max(innerHeight, 2), dpr = Math.min(devicePixelRatio || 1, this.maxDpr) * this.scale;
       this.r.setPixelRatio(dpr); this.r.setSize(w, hgt, false);
-      const W = Math.max(2, Math.floor(w * dpr)), H = Math.max(2, Math.floor(hgt * dpr));
+      this.pane = { w: this.split === 'side' ? w / 2 : w, h: this.split === 'stack' ? hgt / 2 : hgt }; // each player's share of the window; both are drawn on the same buffers, one after the other
+      const W = Math.max(2, Math.floor(this.pane.w * dpr)), H = Math.max(2, Math.floor(this.pane.h * dpr));
       this.rt.setSize(W, H); this.rtP.setSize(W, H); this.finish.uniforms.tx.value.set(1 / W, 1 / H); this.rtS.setSize(W >> 1, H >> 1); smoke.uniforms.uRes.value.set(W >> 1, H >> 1);
-      const line = BS.clamp(Math.min(W, H) / 640, .85, 2.2);
+      const line = BS.clamp(Math.min(w, hgt) * dpr / 640, .85, 2.2);
       this.post.uniforms.px.value.set(line / W, line / H);
-      this.cam.aspect = w / hgt; this.cam.updateProjectionMatrix();
+      for (const c of this.cams) { c.aspect = this.pane.w / this.pane.h; c.updateProjectionMatrix(); }
     }
+    // Where picture i sits in the window, in CSS pixels from the top left.
+    box(i) { const { w, h } = this.pane; return { x: this.split === 'side' ? i * w : 0, y: this.split === 'stack' ? i * h : 0, w, h }; }
     // Drop resolution on slow machines rather than dropping frames.
     pace(dt) {
       this.slow = BS.damp(this.slow, dt, 1.5, Math.min(dt, .1));
@@ -361,16 +364,18 @@
       skyU.uSun.value.set(...p.sunAt); skyU.uNight.value = p.night ? 1 : 0; skyU.uSunR.value = p.sunR ?? .1; pool.uniforms.uPool.value = p.pool ?? .3;
       this.sunDir.set(...p.light).normalize(); c(this.post.uniforms.uInk, p.ink);
     }
-    render(focus) {
-      const s = this.sun, step = 140 / 2048;
+    // One shot per player: { cam, focus, speed, flash, flashC, grey }.
+    render(shots) { shots.forEach((q, i) => this.shoot(q, this.box(i))); }
+    shoot({ cam, focus, speed, flash, flashC, grey }, { x, y, w, h }) {
+      const s = this.sun, step = 140 / 2048, U = this.post.uniforms; U.uSpeed.value = speed; U.uFlash.value = flash; U.uFlashC.value.set(flashC || '#8c1a0e'); U.uGrey.value = grey;
       s.target.position.set(Math.round(focus.x / step) * step, 0, Math.round(focus.z / step) * step);
       s.position.copy(s.target.position).addScaledVector(this.sunDir, 150);
-      sky.position.copy(this.cam.position);
+      sky.position.copy(cam.position);
       const r = this.r;
-      r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
+      r.setRenderTarget(this.rt); r.render(this.scene, cam);
       this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
-      smoke.uniforms.uSunV.value.copy(this.sunDir).transformDirection(this.cam.matrixWorldInverse); r.setRenderTarget(this.rtS); r.setClearColor(0, 0); r.clear(); r.render(this.smoke, this.cam);
-      r.setRenderTarget(this.rtP); r.render(this.pScene, this.pCam); r.setRenderTarget(null); r.render(this.fScene, this.pCam);
+      smoke.uniforms.uSunV.value.copy(this.sunDir).transformDirection(cam.matrixWorldInverse); r.setRenderTarget(this.rtS); r.setClearColor(0, 0); r.clear(); r.render(this.smoke, cam);
+      r.setRenderTarget(this.rtP); r.render(this.pScene, this.pCam); r.setRenderTarget(null); r.setViewport(x, innerHeight - y - h, w, h); r.setScissor(x, innerHeight - y - h, w, h); r.setScissorTest(!!this.split); r.render(this.fScene, this.pCam);
     }
   }
 
